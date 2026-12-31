@@ -18,17 +18,22 @@ For a complete description of the adaptation, see the technical report:
 
 ## Voice samples
 
-Generated from `weights/kannada-v3-step20000.pt` with the fixed default inference pipeline:
+Inline waveform video players (audio included; hosted as GitHub user attachments so they play directly in this README):
 
-- ▶ [Female showcase — play in browser](https://github.com/damaru/tiny-voca-kn/raw/main/samples/showcase_female.mp3)
-- ▶ [Male showcase — play in browser](https://github.com/damaru/tiny-voca-kn/raw/main/samples/showcase_male.mp3)
-- ▶ [Both voices — play in browser](https://github.com/damaru/tiny-voca-kn/raw/main/samples/showcase_all.mp3)
-- [Showcase sentence list](samples/showcase_sentences.txt)
+**Female voice**
 
-> GitHub strips `<audio>` / `<video>` tags from README files, so inline
-> players are not available on the repository page; the links above open the
-> raw MP3s directly in the browser player. Alternatively [download the
-> MP3s](samples/).
+https://github.com/user-attachments/assets/fd2eef87-3118-4c22-8d45-85ad57a26b5d
+
+**Male voice**
+
+https://github.com/user-attachments/assets/94bb44eb-2b1b-4706-9ad1-88882f3bcab4
+
+**Both voices**
+
+https://github.com/user-attachments/assets/a7d743db-c1bf-4d32-a7b9-0fb3a7305712
+
+MP3 downloads: [female](samples/showcase_female.mp3), [male](samples/showcase_male.mp3), [all](samples/showcase_all.mp3).
+Sentence list: [showcase_sentences.txt](samples/showcase_sentences.txt).
 
 ## Training logs (proof of work)
 
