@@ -20,10 +20,15 @@ For a complete description of the adaptation, see the technical report:
 
 Generated from `weights/kannada-v3-step20000.pt` with the fixed default inference pipeline:
 
-- [Female showcase (MP3)](samples/showcase_female.mp3)
-- [Male showcase (MP3)](samples/showcase_male.mp3)
-- [Both voices (MP3)](samples/showcase_all.mp3)
+- ▶ [Female showcase — play in browser](https://github.com/damaru/tiny-voca-kn/raw/main/samples/showcase_female.mp3)
+- ▶ [Male showcase — play in browser](https://github.com/damaru/tiny-voca-kn/raw/main/samples/showcase_male.mp3)
+- ▶ [Both voices — play in browser](https://github.com/damaru/tiny-voca-kn/raw/main/samples/showcase_all.mp3)
 - [Showcase sentence list](samples/showcase_sentences.txt)
+
+> GitHub strips `<audio>` / `<video>` tags from README files, so inline
+> players are not available on the repository page; the links above open the
+> raw MP3s directly in the browser player. Alternatively [download the
+> MP3s](samples/).
 
 ## Training logs (proof of work)
 
