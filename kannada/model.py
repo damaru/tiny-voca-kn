@@ -205,6 +205,7 @@ class Polish:
     hiss_clean: bool = True
     hiss_clean_low: float = 5000.0
     hiss_clean_high: float = 10000.0
+    p_lowpass_hz: float = 2000.0
 
 
 class Shaping(NamedTuple):
@@ -215,6 +216,7 @@ class Shaping(NamedTuple):
     vowel: torch.Tensor         # [B, frames] bool
     hiss: torch.Tensor          # [B, frames] bool: sibilant/affricate frames
     clean: torch.Tensor         # [B, frames] bool: frames eligible for clean-hiss replacement (s only)
+    pstop: torch.Tensor         # [B, frames] bool: p-token frames (low-passed stop burst)
     breath: torch.Tensor        # [B, samples] white noise, unit variance
 
 
@@ -373,7 +375,48 @@ class SourceFilter(nn.Module):
             # the predicted frame envelope. This removes frame-rate flutter and
             # resonance from the learned noise filter; chosen band 5-10 kHz.
             wave = self._clean_hiss(wave, shaping.clean, last, p, c)
+        if p.p_lowpass_hz and p.p_lowpass_hz > 0:
+            # Intervocalic p in the Rasa data was mostly lenited/f-like; a
+            # zero-phase 2 kHz low-pass on p frames restores the stop burst
+            # (chosen from listening tests for ರಫಟ).
+            wave = self._soften_p(wave, shaping.pstop, last, p, c)
         return wave
+    @staticmethod
+    def _soften_p(wave, pstop, last, p, c):
+        """Zero-phase 2 kHz low-pass on p-token frames (stop bursts)."""
+        hop, sr = c.hop, c.sample_rate
+        cutoff = float(p.p_lowpass_hz)
+        out = wave.clone()
+        fade = max(1, int(sr * 0.002))
+        win = torch.hann_window(fade, periodic=False, device=wave.device, dtype=wave.dtype)
+        win = win / win.sum()
+        for row in range(out.shape[0]):
+            row_frames = int(last[row, 0]) + 1
+            mask_frames = pstop[row, :row_frames].to(dtype=wave.dtype)
+            if not bool(mask_frames.any()):
+                continue
+            mask = mask_frames.repeat_interleave(hop)
+            if mask.numel() < out.shape[1]:
+                mask = torch.cat((mask, torch.zeros(out.shape[1] - mask.numel(), device=wave.device, dtype=wave.dtype)))
+            else:
+                mask = mask[:out.shape[1]]
+            mask = F.conv1d(mask[None, None], win[None, None], padding=fade // 2)[0, 0].clamp(0.0, 1.0)
+            if mask.numel() != out.shape[1]:
+                mask = mask[:out.shape[1]]
+            # zero-phase Butterworth-4 forward-backward is 8th-order magnitude; apply via FFT with reflection guard
+            guard = min(out.shape[1], int(sr * 0.05))
+            seg = out[row]
+            padded = torch.cat((seg[:guard].flip(0), seg, seg[-guard:].flip(0))) if guard > 0 else seg
+            n = padded.numel()
+            spec = torch.fft.rfft(padded)
+            freq = torch.fft.rfftfreq(n, 1.0 / sr, device=wave.device)
+            gain = 1.0 / (1.0 + (freq / cutoff) ** 8)
+            low = torch.fft.irfft(spec * gain, n=n)
+            if guard > 0:
+                low = low[guard:guard + seg.numel()]
+            out[row] = seg * (1.0 - mask) + low * mask
+        return out
+
     @staticmethod
     def _clean_hiss(wave, hiss, last, p, c):
         hop, sr = c.hop, c.sample_rate
@@ -557,11 +600,12 @@ class Alpa(nn.Module):
         limits = torch.where(kind == 4, torch.where(voiced, polish.consonant_limit, NO_PULSES), limits)
         limits = torch.where((kind == 5) & ~voiced, NO_PULSES, limits)
         vowel = self.vowel_tokens[tokens].gather(1, self.frame_owner(durations, voiced.shape[1]))
-        clean_token = tokens == SYMBOL_TO_ID["s"]
-        clean = clean_token.gather(1, self.frame_owner(durations, voiced.shape[1]))
+        owner = self.frame_owner(durations, voiced.shape[1])
+        clean = (tokens == SYMBOL_TO_ID["s"]).gather(1, owner)
+        pstop = (tokens == SYMBOL_TO_ID["p"]).gather(1, owner)
         breath = nn.utils.rnn.pad_sequence([torch.randn(int(n) * self.config.hop, generator=torch.Generator().manual_seed(seed + 7919 + row))
                                             for row, n in enumerate(frame_lengths)], batch_first=True)
-        return Shaping(polish, limits, kind == 1, vowel, kind == 3, clean, breath.to(limits.device))
+        return Shaping(polish, limits, kind == 1, vowel, kind == 3, clean, pstop, breath.to(limits.device))
 
     @torch.inference_mode()
     def synthesize(self, tokens, weight, lengths, speakers, speed=1.0, pitch_shift=0.0, seed=0, pitch_range=1.0, pitch_jitter=0.0,
