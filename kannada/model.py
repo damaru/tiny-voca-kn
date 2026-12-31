@@ -206,6 +206,9 @@ class Polish:
     hiss_clean_low: float = 5000.0
     hiss_clean_high: float = 10000.0
     p_lowpass_hz: float = 2000.0
+    asp_h_gain: float = 0.2
+    asp_p_gain: float = 2.0
+    asp_h_threshold: float = 0.05
 
 
 class Shaping(NamedTuple):
@@ -217,6 +220,8 @@ class Shaping(NamedTuple):
     hiss: torch.Tensor          # [B, frames] bool: sibilant/affricate frames
     clean: torch.Tensor         # [B, frames] bool: frames eligible for clean-hiss replacement (s only)
     pstop: torch.Tensor         # [B, frames] bool: p-token frames (low-passed stop burst)
+    asp_h: torch.Tensor         # [B, frames] bool: H frames after a stop (aspiration)
+    asp_p: torch.Tensor         # [B, frames] bool: p frames before H (aspirated p)
     breath: torch.Tensor        # [B, samples] white noise, unit variance
 
 
@@ -380,6 +385,11 @@ class SourceFilter(nn.Module):
             # zero-phase 2 kHz low-pass on p frames restores the stop burst
             # (chosen from listening tests for ರಫಟ).
             wave = self._soften_p(wave, shaping.pstop, last, p, c)
+        if (p.asp_h_gain != 1.0 or p.asp_p_gain != 1.0) and p.asp_h_threshold >= 0.0:
+            # Female H aspiration is much louder/low-frequency than male in this
+            # model. If an aspiration run is loud, rebalance it and boost the
+            # preceding p burst (chosen from listening tests: H*0.2, p*2).
+            wave = self._balance_aspiration(wave, shaping.asp_h, shaping.asp_p, last, p, c)
         return wave
     @staticmethod
     def _soften_p(wave, pstop, last, p, c):
@@ -415,6 +425,36 @@ class SourceFilter(nn.Module):
             if guard > 0:
                 low = low[guard:guard + seg.numel()]
             out[row] = seg * (1.0 - mask) + low * mask
+        return out
+
+    @staticmethod
+    def _balance_aspiration(wave, asp_h, asp_p, last, p, c):
+        hop, sr = c.hop, c.sample_rate
+        out = wave.clone()
+        fade = max(1, int(sr * 0.002))
+        win = torch.hann_window(fade, periodic=False, device=wave.device, dtype=wave.dtype)
+        win = win / win.sum()
+        for row in range(out.shape[0]):
+            row_frames = int(last[row, 0]) + 1
+            hf = asp_h[row, :row_frames]
+            if not bool(hf.any()):
+                continue
+            seg = out[row, :row_frames * hop].reshape(row_frames, hop)
+            rms = float(seg[hf].pow(2).mean().sqrt())
+            if rms <= p.asp_h_threshold:
+                continue
+            for mask_frames, gain in ((asp_h[row, :row_frames], p.asp_h_gain), (asp_p[row, :row_frames], p.asp_p_gain)):
+                if gain == 1.0 or not bool(mask_frames.any()):
+                    continue
+                m = mask_frames.to(dtype=wave.dtype).repeat_interleave(hop)
+                if m.numel() < out.shape[1]:
+                    m = torch.cat((m, torch.zeros(out.shape[1] - m.numel(), device=wave.device, dtype=wave.dtype)))
+                else:
+                    m = m[:out.shape[1]]
+                m = F.conv1d(m[None, None], win[None, None], padding=fade // 2)[0, 0].clamp(0.0, 1.0)
+                if m.numel() != out.shape[1]:
+                    m = m[:out.shape[1]]
+                out[row] = out[row] * (1.0 - m + m * gain)
         return out
 
     @staticmethod
@@ -603,9 +643,19 @@ class Alpa(nn.Module):
         owner = self.frame_owner(durations, voiced.shape[1])
         clean = (tokens == SYMBOL_TO_ID["s"]).gather(1, owner)
         pstop = (tokens == SYMBOL_TO_ID["p"]).gather(1, owner)
+        stop_ids = [SYMBOL_TO_ID[x] for x in "kgcjwqtdpb"]
+        is_stop = torch.zeros_like(tokens, dtype=torch.bool)
+        for sid in stop_ids:
+            is_stop = is_stop | (tokens == sid)
+        prev_stop = torch.zeros_like(is_stop)
+        prev_stop[:, 1:] = is_stop[:, :-1]
+        next_h = torch.zeros_like(is_stop)
+        next_h[:, :-1] = tokens[:, 1:] == SYMBOL_TO_ID["H"]
+        asp_h = ((tokens == SYMBOL_TO_ID["H"]) & prev_stop).gather(1, owner)
+        asp_p = ((tokens == SYMBOL_TO_ID["p"]) & next_h).gather(1, owner)
         breath = nn.utils.rnn.pad_sequence([torch.randn(int(n) * self.config.hop, generator=torch.Generator().manual_seed(seed + 7919 + row))
                                             for row, n in enumerate(frame_lengths)], batch_first=True)
-        return Shaping(polish, limits, kind == 1, vowel, kind == 3, clean, pstop, breath.to(limits.device))
+        return Shaping(polish, limits, kind == 1, vowel, kind == 3, clean, pstop, asp_h, asp_p, breath.to(limits.device))
 
     @torch.inference_mode()
     def synthesize(self, tokens, weight, lengths, speakers, speed=1.0, pitch_shift=0.0, seed=0, pitch_range=1.0, pitch_jitter=0.0,

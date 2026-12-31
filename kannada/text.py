@@ -4,7 +4,9 @@ The token inventory, token order, punctuation and weight values are identical to
 Alpa's Sanskrit front end, so weights trained on Sanskrit are a drop-in start for
 Kannada and no new phoneme rows are needed. Short and long e/o share the tokens
 ``e`` and ``o``; syllable weight (laghu/guru) carries their length difference.
-Aspirated stops are written as the plain stop followed by ``h``, as in Alpa.
+Aspirated stops are written as the plain stop followed by ``H`` (the
+voiceless breath/visarga token) at Kannada inference; listening tests showed
+that this keeps medial aspiration clearer than the original ``h`` token.
 Retroflex ``ಳ`` is written ``l`` because the shared inventory has no separate
 retroflex-lateral token.
 
@@ -246,7 +248,7 @@ def tokenize(pieces):
                     symbols.append(token)
                     weight.append(WEIGHT_NONE)
                     if token != UNK and flag:
-                        symbols.append("h")
+                        symbols.append("H")
                         weight.append(WEIGHT_NONE)
                 else:
                     symbols.append(token)
