@@ -246,6 +246,9 @@ scripts/
   export_inference.py    training snapshot -> inference checkpoint
   kannada_export_gguf.py inference checkpoint -> GGUF v3 (F32)
   kannada_from_alpa.py   initialize 50-symbol checkpoint from Alpa/v2
+  kannada_cer_eval.py    IndicConformer CER/WER evaluation (needs external indic_asr helper)
+  experiment_kannada_te_baseline.py  rejected Telugu-preview baseline experiment
+  wav2mp3.sh             WAV-to-MP3 helper
   kannada_merge_feature_sets.py
   kannada_export_craft.py
 weights/                 inference checkpoints + Alpa source
@@ -284,7 +287,11 @@ LICENSE
 - **facebook/wav2vec2-lv-60-espeak-cv-ft** — alignment recognizer used during
   annotation.
 - **IndicConformer-120M ONNX** (`sulabhkatiyar/indicconformer-120m-onnx`) —
-  independent Kannada ASR used for evaluation.
+  independent Kannada ASR used for evaluation. To rerun
+  `scripts/kannada_cer_eval.py`, place its `kn/model.onnx` and `kn/vocab.json`
+  under `data/indic-asr/` and point `INDIC_ASR_DIR` at the
+  multilingual-browser-tts `pipeline` directory (for its `indic_asr.py`
+  helper); the recorded scores are in `reports/asr_results.json`.
 
 Code in this repository is released under the Apache-2.0 License; see
 [`LICENSE`](LICENSE).
