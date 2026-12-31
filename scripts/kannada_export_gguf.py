@@ -131,6 +131,7 @@ def write_gguf(checkpoint_path, output_path, source_name=None):
         ("tinyvoca.phone_ids", "u32_arr", phone_ids),
         ("tinyvoca.vowel_ids", "u32_arr", vowel_ids),
         ("tinyvoca.polish", "str", json.dumps(asdict(Polish()), separators=(",", ":"))),
+        ("tinyvoca.hiss_clean_tokens", "str_arr", ["s"]),
         ("tinyvoca.config", "str", json.dumps(config.to_dict(), separators=(",", ":"))),
     ]
 

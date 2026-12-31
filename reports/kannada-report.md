@@ -289,10 +289,19 @@ The cause was an interaction with the inherited inference correction `Polish`:
   2 ms crossfade. Bands 3–9 kHz, 4–9 kHz and 5–10 kHz were compared; the listener
   chose **5–10 kHz**.
 
-The default `Polish` now has `sibilant_db = -4.0`, `hiss_smooth = 3`,
-`hiss_clean = True`, `hiss_clean_low = 5000`, `hiss_clean_high = 10000`. Only
-sibilant/affricate frames (`c`, `S`, `z`, `s`) are replaced; vowels and other sounds
-are untouched. This is an inference-time correction and required no retraining.
+After listening tests for `ಫ` and `ಶ`, the default `Polish` was refined without
+retraining:
+
+- `treble = 0.0` (the inherited 4 dB treble lift made voiceless `p` bursts and
+  aspiration sound like a labiodental `f`).
+- Clean 5–10 kHz noise replacement now applies only to the plain `s` token
+  (`ಸ`): `sibilant_db = -4.0`, `hiss_smooth = 3`, `hiss_clean = True`,
+  `hiss_clean_low = 5000`, `hiss_clean_high = 10000`. `ಶ` (`S`), `ಷ` (`z`) and
+  `ಚ` (`c`) keep the model's learned sibilant noise with the Polish shaping
+  (no 5–10 kHz replacement), because forcing the high band made them sound like
+  a bright `s`/noisy sh. Vowels and other sounds are untouched.
+
+These are inference-time corrections and required no retraining.
 
 ### 6.3 Where the samples are
 

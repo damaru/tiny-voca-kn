@@ -62,7 +62,8 @@ and vocoder heads). Metadata includes:
 - `tinyvoca.sample_rate`, `tinyvoca.hop`, `pitch_reference_hz`, `f0_min`,
   `f0_max`, `harmonic_limit`, `max_tokens`, `max_frames`
 - `tinyvoca.config` and `tinyvoca.polish` — the model config and inference
-  Polish settings as JSON strings
+  Polish settings as JSON strings (`treble = 0`, clean 5–10 kHz hiss only for
+  `s`; `hiss_clean_tokens = ["s"]`)
 - `tinyvoca.step` and `tinyvoca.source_checkpoint`
 
 The files were verified tensor-for-tensor against the `.pt` checkpoints

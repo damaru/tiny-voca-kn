@@ -199,7 +199,7 @@ class Polish:
     sharpen_from: int = 8
     sharpen_to: int = 40
     noise_cap: float = -15.0
-    treble: float = 4.0
+    treble: float = 0.0
     sibilant_db: float = -4.0
     hiss_smooth: int = 3
     hiss_clean: bool = True
@@ -214,6 +214,7 @@ class Shaping(NamedTuple):
     open: torch.Tensor          # [B, frames] bool: vowel, nasal or semivowel
     vowel: torch.Tensor         # [B, frames] bool
     hiss: torch.Tensor          # [B, frames] bool: sibilant/affricate frames
+    clean: torch.Tensor         # [B, frames] bool: frames eligible for clean-hiss replacement (s only)
     breath: torch.Tensor        # [B, samples] white noise, unit variance
 
 
@@ -371,7 +372,7 @@ class SourceFilter(nn.Module):
             # Replace each sibilant run with band-limited white noise shaped by
             # the predicted frame envelope. This removes frame-rate flutter and
             # resonance from the learned noise filter; chosen band 5-10 kHz.
-            wave = self._clean_hiss(wave, shaping.hiss, last, p, c)
+            wave = self._clean_hiss(wave, shaping.clean, last, p, c)
         return wave
     @staticmethod
     def _clean_hiss(wave, hiss, last, p, c):
@@ -556,9 +557,11 @@ class Alpa(nn.Module):
         limits = torch.where(kind == 4, torch.where(voiced, polish.consonant_limit, NO_PULSES), limits)
         limits = torch.where((kind == 5) & ~voiced, NO_PULSES, limits)
         vowel = self.vowel_tokens[tokens].gather(1, self.frame_owner(durations, voiced.shape[1]))
+        clean_token = tokens == SYMBOL_TO_ID["s"]
+        clean = clean_token.gather(1, self.frame_owner(durations, voiced.shape[1]))
         breath = nn.utils.rnn.pad_sequence([torch.randn(int(n) * self.config.hop, generator=torch.Generator().manual_seed(seed + 7919 + row))
                                             for row, n in enumerate(frame_lengths)], batch_first=True)
-        return Shaping(polish, limits, kind == 1, vowel, kind == 3, breath.to(limits.device))
+        return Shaping(polish, limits, kind == 1, vowel, kind == 3, clean, breath.to(limits.device))
 
     @torch.inference_mode()
     def synthesize(self, tokens, weight, lengths, speakers, speed=1.0, pitch_shift=0.0, seed=0, pitch_range=1.0, pitch_jitter=0.0,
