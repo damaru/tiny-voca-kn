@@ -11,7 +11,6 @@ inference checkpoints (PyTorch `.pt` and GGUF `.gguf`), technical report, and
 training/evaluation artifacts. The raw Rasa audio is **not** included; see
 [Data](#data).
 
-Hugging Face model repository: **https://huggingface.co/Damaru/tiny-voca-kn**
 
 For a complete description of the adaptation, see the technical report:
 [`reports/kannada-report.md`](reports/kannada-report.md) /
