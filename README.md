@@ -16,6 +16,27 @@ For a complete description of the adaptation, see the technical report:
 [`reports/kannada-report.md`](reports/kannada-report.md) /
 [`reports/kannada-report.pdf`](reports/kannada-report.pdf).
 
+## Voice samples
+
+Generated from `weights/kannada-v3-step20000.pt` with the fixed default inference pipeline:
+
+- [Female showcase (MP3)](samples/showcase_female.mp3)
+- [Male showcase (MP3)](samples/showcase_male.mp3)
+- [Both voices (MP3)](samples/showcase_all.mp3)
+- [Showcase sentence list](samples/showcase_sentences.txt)
+
+## Training logs (proof of work)
+
+Raw pipeline and import logs are archived under [`reports/training-logs/`](reports/training-logs/):
+
+- [v1 pipeline log](reports/training-logs/pipeline-v1.log)
+- [v2 neutral-style pipeline log](reports/training-logs/pipeline-v2.log)
+- [v3 combined-style pipeline log](reports/training-logs/pipeline-v3.log)
+- [Neutral style import log](reports/training-logs/import-neutral.log)
+- [Extra style import log](reports/training-logs/import-extra.log)
+
+Each pipeline run ends with `EXIT=0`. See [`reports/training-logs/README.md`](reports/training-logs/README.md) for details.
+
 ## Highlights
 
 - 50-symbol Kannada/Alpa phoneme inventory, including separate short/long mid
@@ -252,7 +273,9 @@ scripts/
   kannada_merge_feature_sets.py
   kannada_export_craft.py
 weights/                 inference checkpoints + Alpa source
+samples/                 female/male showcase MP3s and sentence list
 reports/
+  training-logs/         raw import/pipeline/training logs (proof of work)
   kannada-report.md/pdf  technical report
   annotations_v2/v3_summary.json
   run_v2/v3_metrics.jsonl and recipe.json

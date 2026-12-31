@@ -6,3 +6,4 @@ data/
 runs/
 build/
 *.log
+!reports/training-logs/*.log
