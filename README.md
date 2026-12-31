@@ -7,8 +7,11 @@ to Kannada. The inference model has **4,532,299 parameters** (4.5M), runs at
 `male`).
 
 This repository contains the training code, reproducible training scripts,
-inference checkpoints, technical report, and training/evaluation artifacts.
-The raw Rasa audio is **not** included; see [Data](#data).
+inference checkpoints (PyTorch `.pt` and GGUF `.gguf`), technical report, and
+training/evaluation artifacts. The raw Rasa audio is **not** included; see
+[Data](#data).
+
+Hugging Face model repository: **https://huggingface.co/Damaru/tiny-voca-kn**
 
 For a complete description of the adaptation, see the technical report:
 [`reports/kannada-report.md`](reports/kannada-report.md) /
@@ -39,8 +42,43 @@ For a complete description of the adaptation, see the technical report:
 | `weights/alpa-v0.2.pt` | Upstream Alpa source checkpoint | Used to initialize v2 |
 
 All `.pt` files are inference-format checkpoints and can be loaded by
-`kannada.infer`. Large mid-training snapshots (180–200 MB) are not committed;
-`scripts/kannada_train_v3.sh` recreates them.
+`kannada.infer`. Each Kannada checkpoint also has a matching GGUF file:
+`kannada-v2-step10000.gguf`, `kannada-v3-step8000.gguf` and
+`kannada-v3-step20000.gguf` (the Alpa source is `.pt` only). Large mid-training
+snapshots (180–200 MB) are not committed; `scripts/kannada_train_v3.sh`
+recreates them.
+
+
+### GGUF format
+
+The `.gguf` files are GGUF v3 with all 184 model tensors stored as F32 under
+`model/<name>` in the tiny-voca/Alpa packed order (`tokens`, `stress` (syllable
+weight), `voices`, `frame_voices`, encoder/prosody/acoustic stacks, duration
+and vocoder heads). Metadata includes:
+
+- `general.architecture = tiny-voca-kn`, `general.file_type = 0` (F32)
+- `tokenizer.ggml.tokens` — the 50 Kannada/Alpa symbols, with BOS/EOS/PAD/UNK IDs
+- `tinyvoca.voices` — `["female", "male"]`
+- `tinyvoca.phone_ids`, `tinyvoca.vowel_ids`
+- `tinyvoca.sample_rate`, `tinyvoca.hop`, `pitch_reference_hz`, `f0_min`,
+  `f0_max`, `harmonic_limit`, `max_tokens`, `max_frames`
+- `tinyvoca.config` and `tinyvoca.polish` — the model config and inference
+  Polish settings as JSON strings
+- `tinyvoca.step` and `tinyvoca.source_checkpoint`
+
+The files were verified tensor-for-tensor against the `.pt` checkpoints
+(shapes reversed to GGUF dim order, exact F32 payload match). Convert any
+inference checkpoint yourself with:
+
+```bash
+python scripts/kannada_export_gguf.py \
+  --checkpoint weights/kannada-v3-step20000.pt \
+  --output weights/kannada-v3-step20000.gguf
+```
+
+The Craft tiny-voca port uses a separate custom `TVKN` `.bin` format (via
+`scripts/kannada_export_craft.py`); a Craft GGUF Kannada loader is not yet
+implemented.
 
 ### Results
 
@@ -205,6 +243,7 @@ scripts/
   kannada_train.sh       neutral-style import -> prepare -> annotate -> train
   kannada_train_v3.sh    all-style full v3 pipeline (GAN + perceptual)
   export_inference.py    training snapshot -> inference checkpoint
+  kannada_export_gguf.py inference checkpoint -> GGUF v3 (F32)
   kannada_from_alpa.py   initialize 50-symbol checkpoint from Alpa/v2
   kannada_merge_feature_sets.py
   kannada_export_craft.py
