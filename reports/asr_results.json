@@ -1,0 +1,14 @@
+{
+  "asr": "sulabhkatiyar/indicconformer-120m-onnx",
+  "revision": "16f1697d0631c9bb88e371fca24577efe0aa8617",
+  "dataset": "AI4Bharat Rasa Kannada",
+  "clips": 40,
+  "clips_per_voice": 20,
+  "results": [
+    {"audio": "human", "cer": 0.0217, "wer": 0.1753},
+    {"audio": "v2-step10000", "cer": 0.0208, "wer": 0.1580},
+    {"audio": "v3-step8000", "cer": 0.0202, "wer": 0.1472},
+    {"audio": "v3-step20000", "cer": 0.0238, "wer": 0.1602}
+  ],
+  "note": "CER/WER after NFC/casefold character and word normalization; small 40-clip sample."
+}

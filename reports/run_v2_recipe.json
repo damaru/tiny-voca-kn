@@ -1,0 +1,59 @@
+{
+  "batch_frames": 6000,
+  "max_batch": 8,
+  "learning_rate": 0.0003,
+  "warmup": 100,
+  "lr_half_life": 100000,
+  "grad_clip": 10.0,
+  "gan_start": 100000,
+  "gan_ratio": 0.7,
+  "gan_ramp": 3000,
+  "feature_matching": 30.0,
+  "gan_scale_max": 2000.0,
+  "crop_samples": 8192,
+  "crops": 2,
+  "teacher_hold": 300,
+  "teacher_ramp": 300,
+  "teacher_final": 0.0,
+  "subset": null,
+  "validation_size": 32,
+  "seed": 20261113,
+  "voiced_vowel_targets": true,
+  "weights": {
+    "duration": 1.0,
+    "pause": 1.0,
+    "pitch": 2.0,
+    "pitch_spread": 2.0,
+    "voicing": 1.0,
+    "energy": 1.0,
+    "mel_head": 2.0,
+    "stft": 2.0,
+    "mel": 10.0
+  },
+  "branched_from": {
+    "step": 0,
+    "recipe": {
+      "gan_start": 0
+    },
+    "datasets": [],
+    "loaded": {
+      "grown": [],
+      "new": [
+        "mel_head.weight",
+        "mel_head.bias"
+      ],
+      "dropped": [],
+      "critics": false,
+      "optimizer": false
+    },
+    "frontend": "b1ca42cd7120ef26bda965b4a272676123f8667e2d4bdddfc65096a660d51d5e",
+    "annotation": "from-inference"
+  },
+  "annotation": "085a8f625db626de6194fecfaf1c0ef8a64f9e4249fd8ede7375cc23aa2c6152",
+  "frontend": "b1ca42cd7120ef26bda965b4a272676123f8667e2d4bdddfc65096a660d51d5e",
+  "train_utterances": 13991,
+  "datasets": [
+    "956a8adf1272493d12beb85b7cc90012f7684659263c81680358ddbab9166bea",
+    "2cd7635bab66c91369dafae2752478037819c2a729f0c08cff2e48768868b347"
+  ]
+}
